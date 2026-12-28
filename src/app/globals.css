@@ -1,0 +1,86 @@
+@import "tailwindcss";
+
+@theme {
+  --color-accent: #1677ff;
+  --color-soft: #93a0bb;
+  --color-line: rgb(150 180 255 / 0.13);
+  --color-surface: #050914;
+}
+html { color-scheme: dark; background: #000; }
+body {
+  color: #fff; min-height: 100dvh; -webkit-font-smoothing: antialiased; overflow-x: hidden;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, system-ui, sans-serif;
+}
+/* Luce di sfondo: un livello fisso (su iOS background-attachment:fixed non funziona) */
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(900px 480px at 78% -8%, rgb(22 119 255 / .2), transparent 70%),
+    radial-gradient(700px 600px at -10% 110%, rgb(22 80 220 / .16), transparent 70%),
+    #000;
+}
+/* Orizzonte planetario disegnato in CSS dietro l'intestazione */
+.hero { position: relative; isolation: isolate; }
+.hero::after {
+  content: ""; position: absolute; z-index: -1; pointer-events: none; inset: -20px 0 0 22%;
+  background:
+    radial-gradient(1.5px 1.5px at 18% 30%, #9cc8ff, transparent), radial-gradient(1px 1px at 72% 18%, #fff, transparent), radial-gradient(1px 1px at 90% 42%, #9cc8ff, transparent),
+    radial-gradient(78% 170% at 55% 196%, #01040d 56%, #06215c 66%, #1a6ff0 71%, #bfe0ff 71.8%, rgb(22 119 255 / .55) 73%, rgb(22 119 255 / .12) 80%, transparent 90%);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 30%, #000 70%, transparent), linear-gradient(#000 75%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 30%, #000 70%, transparent), linear-gradient(#000 75%, transparent);
+  -webkit-mask-composite: source-in; mask-composite: intersect;
+}
+/* Dashboard: pianeta più grande */
+.hero-big { min-height: 11rem; }
+.hero-big::after {
+  inset: -84px 0 -8px 12%;
+  background:
+    radial-gradient(1.5px 1.5px at 18% 30%, #9cc8ff, transparent), radial-gradient(1px 1px at 40% 14%, #fff, transparent), radial-gradient(1px 1px at 72% 18%, #fff, transparent), radial-gradient(1.5px 1.5px at 90% 42%, #9cc8ff, transparent),
+    radial-gradient(ellipse 34% 30% at 46% 78%, rgb(30 90 200 / .35), transparent), radial-gradient(ellipse 22% 18% at 66% 68%, rgb(80 140 230 / .22), transparent),
+    radial-gradient(62% 118% at 58% 140%, #030b22 40%, #07245f 62%, #1b73f5 69.5%, #e2f1ff 70.4%, rgb(40 140 255 / .7) 71.8%, rgb(22 119 255 / .2) 79%, transparent 90%);
+}
+@layer components {
+  .card {
+    @apply min-w-0 rounded-[20px] border border-line p-4 md:p-5;
+    background: linear-gradient(150deg, rgb(30 56 112 / .26), rgb(7 12 26 / .72) 55%, rgb(5 9 20 / .8));
+    backdrop-filter: blur(18px) saturate(140%); -webkit-backdrop-filter: blur(18px) saturate(140%);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / .06), 0 14px 40px rgb(0 0 0 / .5);
+    transition: border-color .2s, box-shadow .2s;
+  }
+  @media (hover: hover) { .card:hover { border-color: rgb(120 165 255 / .26); } }
+  .btn { @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition hover:brightness-110 active:scale-[.97] disabled:cursor-default disabled:opacity-40;
+    background: linear-gradient(180deg, #2b88ff, #0b63e5); box-shadow: inset 0 1px 0 rgb(255 255 255 / .25), 0 6px 20px rgb(22 119 255 / .35); }
+  .btn-ghost { @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-line bg-white/[0.05] px-3 text-sm transition hover:border-accent/40 hover:bg-accent/15 active:scale-[.97] disabled:cursor-default disabled:opacity-40; }
+  .btn-icon { @apply inline-grid size-11 shrink-0 cursor-pointer place-items-center rounded-xl text-soft transition hover:bg-accent/15 hover:text-white active:scale-90 aria-pressed:text-amber-300; }
+  .input { @apply min-h-11 w-full rounded-xl border border-line bg-black/35 px-3 py-2 text-base outline-none transition placeholder:text-soft/60 focus:border-accent;
+    box-shadow: inset 0 1px 2px rgb(0 0 0 / .4); }
+  .input:focus { box-shadow: 0 0 0 3px rgb(22 119 255 / .22); }
+  .link { @apply inline-flex min-h-9 items-center rounded-lg border border-line bg-white/[0.04] px-3 text-xs text-soft transition hover:border-accent/40 hover:text-white; }
+}
+:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+select option { background: #0a1020; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+
+/* Dashboard 2027: proporzioni e gerarchia visiva ispirate al riferimento. */
+@layer components {
+  .hero-big {
+    min-height: 11.5rem;
+    padding-top: 1.15rem;
+    padding-bottom: 1.15rem;
+  }
+  .hero-big > figure {
+    border-color: rgb(90 145 230 / .22);
+    background: rgb(2 7 18 / .58);
+    box-shadow: 0 8px 30px rgb(0 0 0 / .2);
+  }
+  .card {
+    border-radius: 18px;
+  }
+}
+@media (min-width: 1280px) {
+  .hero-big { margin-bottom: .15rem; }
+}
+@media (max-width: 767px) {
+  .hero-big { min-height: 9.5rem; }
+}
