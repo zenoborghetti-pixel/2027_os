@@ -1,6 +1,6 @@
 -- 2027 core: obiettivi gerarchici, principi, aree di vita, report settimanali.
 -- Solo aggiunte e allargamento di due CHECK: nessun dato viene modificato o cancellato.
--- Applicare PRIMA o DOPO il deploy: il client nasconde le funzioni finché le tabelle mancano.
+-- Applicata in produzione il 28/12/2026 (20261228204028). Non rieseguire.
 
 -- Obiettivi: si estende personal_goals (niente tabella doppia)
 alter table public.personal_goals drop constraint personal_goals_area_check;

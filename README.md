@@ -14,12 +14,12 @@ Su Vercel il deploy di produzione usa le variabili d'ambiente o, se mancano, il 
 Anteprime e sviluppo richiedono le variabili esplicite.
 
 ## Database
-`supabase/migrations/` = già applicate al progetto di produzione. `supabase/pending/` = da applicare dopo il deploy del client.
+`supabase/migrations/` = già applicate al progetto di produzione. `supabase/pending/` = eventuali migrazioni non ancora applicate.
 Non usare mai una chiave `service_role` nel browser.
 
 ## Funzioni 2027
 - `/obiettivi`, `/principi`, `/piano`, `/assistente`; Life Score e Life Balance in `/analisi`.
-- Richiedono `supabase/pending/core_2027.sql` (solo aggiunte). Finché manca, l'app le nasconde.
+- Database: migrazione `core_2027` applicata in produzione (solo aggiunte).
 - AI: `GEMINI_API_KEY` solo lato server (vedi `.env.local.example`). Provider in `src/lib/ai/`.
 - Al modello non vengono inviati diario, riflessioni né testi personali.
 

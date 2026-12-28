@@ -19,7 +19,7 @@ await run(`insert into auth.users values ('${A}')`);
 for (const f of fs.readdirSync(dir).sort()) await run(fs.readFileSync(new URL(f, dir), "utf8"));
 
 const pending = new URL("../supabase/pending/", import.meta.url);
-for (const f of fs.readdirSync(pending).sort()) await run(fs.readFileSync(new URL(f, pending), "utf8"));
+for (const f of fs.existsSync(pending) ? fs.readdirSync(pending).sort() : []) await run(fs.readFileSync(new URL(f, pending), "utf8"));
 check("RLS su tutte le tabelle", !(await rows(`select 1 from pg_class where relnamespace='public'::regnamespace and relkind='r' and not relrowsecurity`)).length);
 check("anon senza permessi", !(await rows(`select 1 from information_schema.role_table_grants where grantee='anon' and table_schema='public'`)).length);
 check("nessun TRUNCATE ad authenticated", !(await rows(`select 1 from information_schema.role_table_grants where grantee='authenticated' and privilege_type='TRUNCATE' and table_schema='public'`)).length);
