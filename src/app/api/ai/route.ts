@@ -32,7 +32,9 @@ export async function POST(req: Request) {
   try {
     return Response.json({ text: await provider(`${BASE}\n${body.mode === "coach" ? COACH : ""}\nDATI:\n${body.context}`, messages) });
   } catch (e) {
-    console.error(e instanceof Error ? e.message : e);
-    return fail(502, "Il servizio AI non risponde (limite gratuito o chiave non valida). Riprova più tardi.");
+    const why = e instanceof Error ? e.message : String(e);
+    console.error(why);
+    // l'unico utente è il proprietario: vedere la causa gli evita di cercarla nei log
+    return fail(502, `Il servizio AI non risponde. ${why}`);
   }
 }

@@ -14,7 +14,10 @@ export function gemini(): Provider | null {
       }),
       signal: AbortSignal.timeout(55_000),
     });
-    if (!res.ok) throw new Error(`Gemini ${res.status}`);
+    if (!res.ok) {
+      const body = (await res.json().catch(() => null)) as { error?: { message?: string } } | null;
+      throw new Error(`Gemini ${res.status}: ${(body?.error?.message ?? "").replaceAll(key, "***").slice(0, 300)}`);
+    }
     const json = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
     const text = json.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("").trim();
     if (!text) throw new Error("Gemini: risposta vuota");
