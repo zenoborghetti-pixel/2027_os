@@ -8,9 +8,13 @@ import { bornOn } from "./habits";
 import { iso } from "./util";
 
 const CASCADE: Partial<Record<Table, [Table, string, "delete" | "unlink"][]>> = {
-  habits: [["habit_completions", "habit_id", "delete"], ["habit_schedules", "habit_id", "delete"]],
+  habits: [["habit_completions", "habit_id", "delete"], ["habit_schedules", "habit_id", "delete"], ["principle_links", "habit_id", "delete"]],
+  personal_goals: [["milestones", "goal_id", "delete"], ["goal_checkins", "goal_id", "delete"], ["principle_links", "goal_id", "delete"], ["personal_goals", "parent_id", "unlink"], ["projects", "goal_id", "unlink"], ["tasks", "goal_id", "unlink"], ["calendar_events", "goal_id", "unlink"]],
+  milestones: [["projects", "milestone_id", "unlink"]],
+  principles: [["principle_links", "principle_id", "delete"]],
+  tasks: [["principle_links", "task_id", "delete"], ["calendar_events", "task_id", "unlink"]],
   subjects: [["grades", "subject_id", "delete"], ["exams", "subject_id", "delete"], ["tasks", "subject_id", "unlink"], ["study_sessions", "subject_id", "unlink"]],
-  projects: [["development_sessions", "project_id", "unlink"]],
+  projects: [["development_sessions", "project_id", "unlink"], ["tasks", "project_id", "unlink"], ["calendar_events", "project_id", "unlink"]],
 };
 
 const read = <T,>(k: string, fallback: T): T => {
@@ -213,6 +217,7 @@ export function StoreProvider({ userId, children }: { userId: string; children: 
     const next = { ...dataRef.current };
     const ops: Op[] = [];
     for (const t of TABLES) {
+      if (t === "principle_revisions") continue; // lo storico lo scrive solo il database
       const keyOf = (r: Row) => Object.values(matchOf(t, r)).join("|");
       const merged = new Map(next[t].map((r) => [keyOf(r), r]));
       for (const raw of incoming[t] ?? []) {

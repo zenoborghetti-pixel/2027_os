@@ -17,6 +17,8 @@ export const NATURAL: Partial<Record<Table, string[]>> = {
   daily_metrics: ["user_id", "day"],
   weekly_reviews: ["user_id", "week_start"],
   habit_schedules: ["habit_id", "valid_from"],
+  life_areas: ["user_id", "key"],
+  weekly_reports: ["user_id", "week_start"],
 };
 export const conflictOf = (t: Table) => (NATURAL[t] ?? ["id"]).join(",");
 /** Come ritrovare una riga sul server. */

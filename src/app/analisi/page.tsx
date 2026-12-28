@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { LifeScore } from "@/components/LifeScore";
 import { Card, Page } from "@/components/ui";
 import { axis, grid, tooltip } from "@/lib/chart";
 import { continuity } from "@/lib/habits";
@@ -62,6 +63,7 @@ export default function Analytics() {
   const habitTrend = per((_, from, to) => ({ "% completate": continuity(data.habits, data.habit_schedules, data.habit_completions, from, to, today).percent }));
   return (
     <Page title="Analytics" subtitle="Per capire cosa funziona, non per darti un voto.">
+      <LifeScore />
       <div className="flex gap-2">
         <button className={monthly ? "btn-ghost" : "btn"} onClick={() => setMonthly(false)}>Settimane</button>
         <button className={monthly ? "btn" : "btn-ghost"} onClick={() => setMonthly(true)}>Mesi</button>

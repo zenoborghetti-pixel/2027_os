@@ -182,6 +182,44 @@ const reset = (seed = {}) => { db = seed; log = []; absent = new Set(); down = f
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/desktop.png` });
   await context.close(); }
 
+// 2027: principi, obiettivi, planner
+for (const [name, options] of [["iphone", { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }], ["desktop", { viewport: { width: 1440, height: 900 } }]]) {
+  reset({ tasks: [task()], profiles: [{ id: "22222222-2222-4222-8222-222222222222", user_id: UID, display_name: "Test", grade_target: 8 }] });
+  const { context, page } = await device(options);
+  await open(page, "/principi");
+  await page.getByRole("button", { name: "+ Principio" }).click();
+  await page.getByLabel("Titolo del principio").fill("Finisco ciò che inizio"); await page.getByRole("button", { name: "Salva" }).first().click(); await settle(page);
+  check(`${name}: principio salvato`, db.principles?.length === 1, JSON.stringify(db.principles));
+  await open(page, "/obiettivi");
+  await page.getByRole("button", { name: "+ Obiettivo" }).click();
+  await page.getByLabel("Titolo").fill("Imparare TypeScript"); await page.getByRole("button", { name: "Salva" }).click(); await settle(page);
+  check(`${name}: obiettivo salvato con priorità numerica`, db.personal_goals?.[0]?.priority === 2 && db.personal_goals[0].parent_id === null, JSON.stringify(db.personal_goals));
+  await page.getByRole("button", { name: /Imparare TypeScript/ }).first().click();
+  await page.getByRole("button", { name: "+ Milestone" }).click();
+  await page.getByLabel("Traguardo").fill("Primo progetto"); await page.getByRole("button", { name: "Salva" }).click(); await settle(page);
+  check(`${name}: milestone collegata`, db.milestones?.[0]?.goal_id === db.personal_goals[0].id, JSON.stringify(db.milestones));
+  await open(page, "/piano");
+  await page.getByLabel("Richiesta in linguaggio naturale").fill("Domani devo studiare latino per un'ora e andare in palestra");
+  await page.getByRole("button", { name: "Prepara" }).click();
+  check(`${name}: nulla scritto prima della conferma`, db.tasks.length === 1);
+  await page.getByRole("button", { name: /Conferma e aggiungi \(2\)/ }).click(); await settle(page);
+  check(`${name}: scritto dopo la conferma`, db.tasks.length === 3);
+  for (const path of ["/", "/obiettivi", "/principi", "/piano", "/assistente", "/analisi"]) {
+    await open(page, path);
+    check(`${name} ${path}: nessuno scroll orizzontale`, (await page.evaluate(() => document.documentElement.scrollWidth)) <= options.viewport.width);
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${name}${path === "/" ? "-home" : path.replace("/", "-")}.png`, fullPage: true });
+  }
+  const res = await page.request.post(`${APP}/api/ai`, { data: {} });
+  check(`${name}: AI rifiuta chi non è autenticato`, res.status() === 401);
+  await context.close();
+}
+{ reset(); absent = new Set(["milestones", "life_areas", "principles", "principle_links", "reflections", "goal_checkins", "principle_revisions", "weekly_reports"]);
+  const { context, page } = await device(); await open(page, "/obiettivi");
+  await page.getByRole("button", { name: "+ Obiettivo" }).click();
+  await page.getByLabel("Titolo").fill("Senza migrazione"); await page.getByRole("button", { name: "Salva" }).click(); await settle(page);
+  check("senza core_2027: non invia colonne nuove", db.personal_goals?.length === 1 && !("level" in db.personal_goals[0]) && !("parent_id" in db.personal_goals[0]), JSON.stringify(db.personal_goals));
+  await context.close(); }
+
 check("nessun errore in console", !errors.length, errors.slice(0, 3).join(" | "));
 await browser.close();
 process.exit(bad ? 1 : 0);

@@ -3,6 +3,7 @@ import { useState, type FormEvent } from "react";
 import { useStore } from "@/lib/store";
 import type { Collection, Field } from "@/lib/collections";
 import type { Row, Value } from "@/lib/types";
+import { areas } from "@/lib/goals";
 import { Icon } from "./icons";
 import { Card, Empty } from "./ui";
 
@@ -10,7 +11,9 @@ const initial = (f: Field): Value => (typeof f.value === "function" ? f.value() 
 
 export function EntityForm({ fields, row, check, onSubmit, onCancel }: { fields: Field[]; row?: Row; check?: Collection["check"]; onSubmit: (v: Record<string, Value>) => void; onCancel: () => void }) {
   const [problem, setProblem] = useState("");
-  const { data } = useStore();
+  const { data, missing } = useStore();
+  const core = !missing.includes("milestones");
+  fields = fields.filter((f) => !f.core || core);
   const [v, setV] = useState<Record<string, Value>>(() => Object.fromEntries(fields.map((f) => [f.name, row ? row[f.name] ?? "" : initial(f)])));
   const set = (name: string, value: Value) => setV((old) => ({ ...old, [name]: value }));
   const [start] = useState(v);
@@ -23,8 +26,9 @@ export function EntityForm({ fields, row, check, onSubmit, onCancel }: { fields:
     const touched = row ? fields.filter((f) => v[f.name] !== start[f.name]) : fields;
     onSubmit(Object.fromEntries(touched.map((f) => {
       const x = v[f.name] ?? "";
+      if (f.name === "priority" && f.type === "select") return [f.name, Number(x)];
       if (f.type === "number") return [f.name, x === "" ? null : Number(x)];
-      if (f.type === "subject" || f.type === "project" || f.type === "time") return [f.name, x || null];
+      if (["subject", "project", "goal", "milestone", "task", "time"].includes(f.type)) return [f.name, x || null];
       if (f.nullable && x === "") return [f.name, null];
       return [f.name, typeof x === "string" ? x.trim() : x];
     })));
@@ -32,7 +36,8 @@ export function EntityForm({ fields, row, check, onSubmit, onCancel }: { fields:
   return (
     <form onSubmit={submit} className="mb-3 grid gap-3 rounded-2xl border border-accent/25 bg-black/30 p-3 sm:grid-cols-2">
       {fields.map((f) => {
-        const linked = f.type === "subject" ? data.subjects : f.type === "project" ? data.projects : null;
+        const links: Partial<Record<Field["type"], Row[]>> = { subject: data.subjects, project: data.projects, goal: data.personal_goals, milestone: data.milestones, task: data.tasks };
+        const linked = links[f.type];
         const value = String(v[f.name] ?? "");
         if (f.type === "bool")
           return (
@@ -47,10 +52,10 @@ export function EntityForm({ fields, row, check, onSubmit, onCancel }: { fields:
             {f.label}
             <div className="mt-1 text-white">
               {f.type === "area" ? <textarea {...common} rows={3} maxLength={5000} />
-                : f.type === "select" || linked ? (
+                : f.type === "select" || f.type === "lifearea" || linked ? (
                   <select {...common}>
-                    {linked && <option value="">{linked.length ? "Scegli…" : "Prima aggiungine una"}</option>}
-                    {linked ? linked.map((r) => <option key={r.id} value={r.id}>{String(r.name)}</option>) : f.options!.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+                    {linked && <option value="">{f.nullable ? "Nessuno" : linked.length ? "Scegli…" : "Prima aggiungine una"}</option>}
+                    {linked ? linked.map((r) => <option key={r.id} value={r.id}>{String(r.name ?? r.title)}</option>) : (f.type === "lifearea" ? areas(data).map((a): [string, string] => [a.key, a.name]) : f.options!).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
                   </select>
                 ) : <input {...common} type={f.type} min={f.min} max={f.max} step={f.step ?? (f.type === "number" ? 1 : undefined)} maxLength={f.type === "text" ? f.max ?? 160 : undefined} pattern={f.type === "text" && f.required ? ".*\\S.*" : undefined} />}
             </div>

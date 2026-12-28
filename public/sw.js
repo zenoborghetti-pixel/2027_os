@@ -1,7 +1,7 @@
 // Guscio offline. I dati stanno nel browser (store.tsx), mai in questa cache.
 // Una cache per versione: a ogni deploy i file vecchi vengono eliminati.
 const CACHE = `pos-${new URL(self.location.href).searchParams.get("v") ?? "dev"}`;
-const ROUTES = ["/", "/calendario", "/scuola", "/sviluppo", "/focus", "/abitudini", "/fitness", "/personale", "/analisi", "/idee", "/review", "/impostazioni"];
+const ROUTES = ["/", "/calendario", "/scuola", "/sviluppo", "/focus", "/abitudini", "/fitness", "/personale", "/analisi", "/idee", "/review", "/impostazioni", "/obiettivi", "/principi", "/piano", "/assistente"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil((async () => {

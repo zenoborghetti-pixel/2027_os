@@ -4,7 +4,9 @@ import { fmtDay, iso } from "./util";
 export type Field = {
   name: string;
   label: string;
-  type: "text" | "area" | "number" | "date" | "time" | "select" | "bool" | "subject" | "project";
+  type: "text" | "area" | "number" | "date" | "time" | "select" | "bool" | "subject" | "project" | "goal" | "milestone" | "task" | "lifearea";
+  /** Richiede la migrazione core_2027. */
+  core?: boolean;
   required?: boolean;
   options?: [string, string][];
   min?: number;
@@ -35,6 +37,9 @@ const time: Field = { name: "time", label: "Ora (facoltativa)", type: "time" };
 // max = lo stesso limite del database
 const text = (name: string, label: string, required = false, max = 160): Field => ({ name, label, type: "text", required, max });
 const area = (name: string, label: string): Field => ({ name, label, type: "area" });
+const link = (name: string, label: string, type: Field["type"]): Field => ({ name, label, type, core: true, nullable: true });
+export const STATUS: [string, string][] = [["non_iniziato", "Non iniziato"], ["attivo", "In corso"], ["raggiunto", "Completato"], ["sospeso", "Sospeso"], ["cambiato", "Cambiato"]];
+export const LEVELS: [string, string][] = [["main", "Main goal"], ["quarterly", "Trimestrale"], ["monthly", "Mensile"]];
 const join = (...p: (Value | undefined)[]) => p.filter(Boolean).join(" · ");
 const nameOf = (rows: Row[], id: Value | undefined) => rows.find((r) => r.id === id)?.name ?? "";
 const d = (r: Row) => fmtDay(String(r.day));
@@ -53,6 +58,7 @@ export const C = {
       { name: "repeat_days", label: "Giorni (solo settimanale)", type: "select", value: "", nullable: true, options: [["", "Stesso giorno"], ["12345", "Lun–Ven"], ["135", "Lun, Mer, Ven"], ["246", "Mar, Gio, Sab"]] },
       { name: "repeat_until", label: "Ripeti fino al", type: "date", nullable: true },
       text("location", "Luogo"), area("notes", "Note"),
+      link("task_id", "Attività collegata", "task"), link("project_id", "Progetto", "project"), link("goal_id", "Obiettivo", "goal"),
     ],
     line: (r) => [String(r.title), join(r.start_time, r.repeat !== "none" && "si ripete", r.location)],
   },
@@ -64,6 +70,7 @@ export const C = {
       { name: "due_date", label: "Scadenza", type: "date", nullable: true },
       { name: "priority", label: "Priorità", type: "bool", value: false },
       { name: "done", label: "Fatto", type: "bool", value: false },
+      link("project_id", "Progetto", "project"), link("goal_id", "Obiettivo", "goal"),
     ],
     line: (r) => [String(r.title), join(r.time, r.estimate_min && `${r.estimate_min} min`, r.due_date && `entro ${r.due_date}`, r.priority && "priorità", r.done && "fatto")],
   },
@@ -114,6 +121,7 @@ export const C = {
       text("name", "Nome", true, 80),
       { name: "status", label: "Stato", type: "select", options: opts("idea", "attivo", "pausa", "pubblicato"), value: "attivo" },
       text("technologies", "Linguaggi e tecnologie"), text("next_step", "Prossimo passo"),
+      link("goal_id", "Obiettivo", "goal"), link("milestone_id", "Milestone", "milestone"),
     ],
     line: (r) => [String(r.name), join(r.status, r.technologies, r.next_step && `→ ${r.next_step}`)],
   },
@@ -148,13 +156,26 @@ export const C = {
   },
   goals: {
     table: "personal_goals", title: "Obiettivi", add: "Obiettivo", empty: "Gli obiettivi si possono cambiare quando serve.",
+    warn: "Verranno eliminati anche milestone e storico. Per conservarli, segnalo come sospeso.",
     fields: [
-      text("title", "Obiettivo", true),
-      { name: "area", label: "Area", type: "select", options: opts("tecnica", "scuola", "fisico", "sociale", "autocontrollo"), value: "tecnica" },
-      { name: "target_date", label: "Entro", type: "date", value: "2027-12-31", required: true },
-      { name: "status", label: "Stato", type: "select", options: opts("attivo", "raggiunto", "cambiato"), value: "attivo" },
+      text("title", "Titolo", true),
+      { name: "area", label: "Area", type: "lifearea", value: "tecnica" },
+      { name: "target_date", label: "Scadenza", type: "date", value: "2027-12-31", required: true },
+      { name: "status", label: "Stato", type: "select", options: STATUS, value: "attivo" },
+      { name: "level", label: "Livello", type: "select", options: LEVELS, value: "main", core: true },
+      { name: "priority", label: "Priorità", type: "select", options: [["1", "Alta"], ["2", "Media"], ["3", "Bassa"]], value: 2, core: true },
+      { name: "parent_id", label: "Contribuisce a", type: "goal", core: true, nullable: true },
+      { ...area("description", "Descrizione"), core: true }, { ...text("outcome", "Risultato concreto atteso", false, 500), core: true },
     ],
-    line: (r) => [String(r.title), join(r.area, `entro ${r.target_date}`, r.status)],
+    line: (r) => [String(r.title), join(`entro ${r.target_date}`, STATUS.find((x) => x[0] === r.status)?.[1], r.outcome)],
+  },
+  milestones: {
+    table: "milestones", title: "Milestone", add: "Milestone", empty: "Dividi l'obiettivo in traguardi intermedi.",
+    fields: [
+      { name: "goal_id", label: "Obiettivo", type: "goal", required: true }, text("title", "Traguardo", true),
+      { name: "due_date", label: "Entro", type: "date", nullable: true }, { name: "done", label: "Raggiunta", type: "bool", value: false },
+    ],
+    line: (r) => [String(r.title), join(r.due_date && `entro ${r.due_date}`, r.done && "raggiunta")],
   },
   ideas: {
     table: "ideas", title: "Idee e visione", add: "Idea", empty: "Scrivila prima che scappi.",

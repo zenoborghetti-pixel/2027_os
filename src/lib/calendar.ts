@@ -41,7 +41,7 @@ export function itemsOn(data: Data, day: string): Item[] {
 }
 
 export const toMinutes = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
-const toTime = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+export const toTime = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 function endOf(start: unknown, minutes: unknown) {
   if (!start || !minutes) return undefined;
   return toTime(Math.min(23 * 60 + 59, toMinutes(String(start)) + Number(minutes)));

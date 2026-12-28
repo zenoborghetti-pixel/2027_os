@@ -2,9 +2,10 @@
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { GoalsSummary, PrincipleSummary } from "@/components/core";
 import { FocusWidget } from "@/components/FocusWidget";
 import { Icon, type IconName } from "@/components/icons";
-import { Bar, Card, Check, Empty, Ring } from "@/components/ui";
+import { Bar, Card, Check, Empty } from "@/components/ui";
 import { itemsOn } from "@/lib/calendar";
 import { axis, grid, tooltip } from "@/lib/chart";
 import { continuity, isPlanned } from "@/lib/habits";
@@ -82,12 +83,6 @@ export default function Dashboard() {
   });
   const habitWeek = continuity(data.habits, data.habit_schedules, data.habit_completions, chartFrom, chartTo, day);
 
-  const goals = ([["tecnica", "Technical", COLORS.violet], ["scuola", "Academic", COLORS.blue], ["fisico", "Physical", COLORS.teal], ["sociale", "Social", COLORS.pink]] as const)
-    .map(([area, label, color]) => {
-      const mine = data.personal_goals.filter((g) => g.area === area && g.status !== "cambiato");
-      return { label, color, total: mine.length, reached: mine.filter((g) => g.status === "raggiunto").length };
-    });
-
   const addTask = (e: FormEvent) => {
     e.preventDefault();
     if (!title.trim()) return;
@@ -121,12 +116,15 @@ export default function Dashboard() {
           <figcaption className="mt-1 not-italic">— 2027</figcaption>
         </figure>
         <div className="flex flex-wrap gap-2">
+          <Link href="/piano" className="btn-ghost">Pianifica</Link>
           <Link href="/focus" className="btn"><Icon name="play" filled className="size-4" />Start Now</Link>
           <button className={`btn-ghost ${minimum ? "!border-accent !bg-accent/20" : ""}`} aria-pressed={minimum} onClick={() => setMetric({ mode: minimum ? "normal" : "minimum" })}>
             {minimum ? "Minimum Day attivo · torna a Normal" : "Giornata difficile? Minimum Day"}
           </button>
         </div>
       </header>
+
+      <PrincipleSummary />
 
       <div className="grid grid-cols-2 gap-3 md:gap-4 xl:grid-cols-4">
         {areas.map((a) => (
@@ -237,19 +235,7 @@ export default function Dashboard() {
             </dl>
           </div>
         </Card>
-        <Card title="Le tue quattro aree" icon="chart" className="xl:col-span-5" action={<Link href="/idee" className="link">Obiettivi →</Link>}>
-          <div className="grid grid-cols-4 gap-1 py-2 xl:grid-cols-2 xl:gap-4 2xl:grid-cols-4">
-            {goals.map((g) => (
-              <div key={g.label} className="flex flex-col items-center gap-2">
-                <Ring value={g.total ? g.reached / g.total : 0} color={g.color} size={72}>
-                  <span className="text-sm font-bold tabular-nums">{g.total ? `${Math.round((g.reached / g.total) * 100)}%` : "—"}</span>
-                </Ring>
-                <p className="text-xs font-medium">{g.label}</p>
-              </div>
-            ))}
-          </div>
-          <p className="text-center text-[11px] text-soft">Percentuale di obiettivi raggiunti</p>
-        </Card>
+        <GoalsSummary className="xl:col-span-5" />
       </div>
 
       <Card title="Sonno e telefono" icon="habits">
